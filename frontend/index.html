@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IntervAI - AI Interview Practice</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h2>IntervAI</h2>
+        <p>Interview Practice Agent</p>
+    </header>
+
+    <main class="container">
+
+        <section class="welcome">
+            <h1>Welcome to IntervAI 🚀</h1>
+            <p>Practice interviews and improve your confidence and communication skills.</p>
+        </section>
+
+        <section class="interview-box">
+
+            <h2>Start Your Mock Interview</h2>
+
+            <label for="category">Select Interview Category</label>
+            <select id="category">
+                <option value="HR Interview">HR Interview</option>
+                <option value="Technical Interview">Technical Interview</option>
+                <option value="Java Interview">Java Interview</option>
+                <option value="C Programming Interview">C Programming Interview</option>
+            </select>
+
+            <label for="difficulty">Select Difficulty</label>
+            <select id="difficulty">
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+            </select>
+
+            <button id="startBtn">Start Interview</button>
+
+            <p class="note">
+                Practice scoring is based on keyword and answer-length checks.
+            </p>
+
+        </section>
+
+        <section class="interview-area" id="interviewArea">
+
+            <h2>AI Interviewer 🤖</h2>
+
+            <div class="progress-container">
+                <div id="progressBar"></div>
+            </div>
+
+            <p id="progressText"></p>
+
+            <div id="question"></div>
+
+            <textarea
+                id="answer"
+                placeholder="Type your answer here..."
+            ></textarea>
+
+            <div class="actions">
+                <button id="micBtn">🎙️ Speak</button>
+                <button id="submitBtn">Submit Answer</button>
+            </div>
+
+            <div id="feedback"></div>
+
+            <div id="dashboard"></div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>© 2026 IntervAI | Practice. Improve. Succeed.</p>
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

@@ -4,254 +4,385 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>IntervAI | AI Interview Platform</title>
-
+    <title>IntervAI 2.0 | AI Interview Coach</title>
     <link rel="stylesheet" href="style.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
 
-    <!-- NAVBAR -->
-    <header class="navbar">
-        <div class="logo">
-            <span class="logo-icon">✦</span>
-            <h2>IntervAI</h2>
+<header class="navbar">
+    <div class="logo">
+        <span class="logo-icon">🎙️</span>
+        <div>
+            <h1>Interv<span>AI</span> <small>2.0</small></h1>
+            <p>AI Interview Coach</p>
         </div>
+    </div>
 
-        <nav>
-            <a href="#home">Home</a>
-            <a href="#features">Features</a>
-            <a href="#practice">Practice</a>
-        </nav>
+    <nav>
+        <a href="#home" class="active">⌂ Home</a>
+        <a href="#practice">⚯ Practice</a>
+        <a href="#history">▥ Analytics</a>
+        <a href="#achievements">🏆 Achievements</a>
+        <a href="#about">ⓘ About</a>
+    </nav>
 
-        <a href="#practice" class="nav-btn">Get Started ↗</a>
-    </header>
+    <div class="user-profile">
+        <span class="user-circle">S</span>
+        <span>Srinu ▾</span>
+    </div>
+</header>
 
-    <main>
+<main id="home">
 
-        <!-- HERO SECTION -->
-        <section class="hero" id="home">
+    <!-- FEATURE SHORTCUTS -->
+    <section class="feature-shortcuts">
 
-            <div class="hero-content">
+        <a href="#practice" class="shortcut-card blue">
+            <span>🤖</span>
+            <div>
+                <h3>AI Chat Interviewer</h3>
+                <p>Get follow-up questions like a real interview!</p>
+            </div>
+            <b>→</b>
+        </a>
 
-                <div class="hero-badge">
-                    ✨ YOUR PERSONAL AI INTERVIEW COACH
+        <a href="#practice" class="shortcut-card blue">
+            <span>⏱️</span>
+            <div>
+                <h3>Interview Timer</h3>
+                <p>Time-based practice with countdown!</p>
+            </div>
+            <b>→</b>
+        </a>
+
+        <a href="#history" class="shortcut-card green">
+            <span>📊</span>
+            <div>
+                <h3>Performance Analytics</h3>
+                <p>Track your progress with insights!</p>
+            </div>
+            <b>→</b>
+        </a>
+
+        <a href="#achievements" class="shortcut-card gold">
+            <span>🏆</span>
+            <div>
+                <h3>Gamification</h3>
+                <p>Earn badges and points!</p>
+            </div>
+            <b>→</b>
+        </a>
+
+        <a href="#practice" class="shortcut-card blue">
+            <span>🎙️</span>
+            <div>
+                <h3>Voice Interview Mode</h3>
+                <p>Speak with confidence!</p>
+            </div>
+            <b>→</b>
+        </a>
+
+    </section>
+
+    <!-- MAIN DASHBOARD -->
+    <section class="dashboard-layout">
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="left-panel">
+
+            <div class="profile-section">
+                <div class="profile-avatar">👨🏻‍💻</div>
+                <h2>Srinu</h2>
+                <p>Level 2 · Interviewer</p>
+
+                <div class="xp-bar">
+                    <div></div>
                 </div>
 
-                <h1>
-                    Your Next Big Opportunity
-                    <span>Starts Here.</span>
-                </h1>
+                <p class="xp-text"><span id="xpValue">0 XP</span></p>
+            </div>
 
-                <p>
-                    Practice smarter. Answer confidently.
-                    Prepare for your dream career with your
-                    personal AI interview assistant.
-                </p>
+            <div class="stats-section">
+                <h3>Your Stats</h3>
 
-                <div class="hero-buttons">
-                    <a href="#practice" class="primary-btn">
-                        Start Practicing →
-                    </a>
-
-                    <a href="#features" class="secondary-btn">
-                        Explore Features
-                    </a>
-                </div>
-
-                <div class="hero-stats">
+                <div class="stat-item">
+                    <span>⭐</span>
                     <div>
-                        <h3>AI</h3>
-                        <p>Powered Practice</p>
+                        <p>Total Score</p>
+                        <strong>78.5 / 100</strong>
                     </div>
+                </div>
 
+                <div class="stat-item">
+                    <span>🔥</span>
                     <div>
-                        <h3>24/7</h3>
-                        <p>Available Anytime</p>
+                        <p>Streak</p>
+                        <strong id="streakValue">0 Days</strong>
                     </div>
+                </div>
 
+                <div class="stat-item">
+                    <span>🏅</span>
                     <div>
-                        <h3>∞</h3>
-                        <p>Practice Sessions</p>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="hero-visual">
-                <div class="ai-card">
-                    <div class="ai-icon">🤖</div>
-                    <h2>Meet Your AI Interviewer</h2>
-                    <p>Ready to improve your interview skills?</p>
-
-                    <div class="ai-status">
-                        <span></span> AI Assistant Online
-                    </div>
-
-                    <div class="chat-preview">
-                        <p class="chat-label">AI INTERVIEWER</p>
-                        <p>Tell me about yourself and your career goals.</p>
+                        <p>Completed Interviews</p>
+                        <strong id="completedValue">0</strong>
                     </div>
                 </div>
             </div>
 
-        </section>
-
-        <!-- FEATURES -->
-        <section class="features" id="features">
-
-            <div class="section-heading">
-                <p class="small-heading">WHY INTERVAI?</p>
-                <h2>Prepare. Practice. Perform.</h2>
-                <p>Everything you need to build interview confidence.</p>
-            </div>
-
-            <div class="feature-grid">
-
-                <div class="feature-card">
-                    <div class="feature-icon">🤖</div>
-                    <h3>AI Interviewer</h3>
-                    <p>Practice with an AI-powered interview experience.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">📊</div>
-                    <h3>Instant Feedback</h3>
-                    <p>Understand your answers and discover areas to improve.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">🎯</div>
-                    <h3>Multiple Categories</h3>
-                    <p>Prepare for HR, Java, C and technical interviews.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">🎤</div>
-                    <h3>Voice Practice</h3>
-                    <p>Practice speaking your answers using voice input.</p>
-                </div>
-
-            </div>
-
-        </section>
-
-        <!-- INTERVIEW SECTION -->
-        <section class="practice-section" id="practice">
-
-            <div class="section-heading">
-                <p class="small-heading">YOUR PRACTICE ROOM</p>
-                <h2>Start Your Mock Interview</h2>
-                <p>Your journey towards interview confidence starts here.</p>
-            </div>
-
-            <div class="interview-box">
-
-                <div class="interview-heading">
-                    <span>🚀</span>
-                    <div>
-                        <h2>Configure Your Interview</h2>
-                        <p>Choose your preferred interview settings.</p>
-                    </div>
-                </div>
-
-                <label for="category">Interview Category</label>
-
-                <select id="category">
-                    <option value="HR Interview">HR Interview</option>
-                    <option value="Technical Interview">Technical Interview</option>
-                    <option value="Java Interview">Java Interview</option>
-                    <option value="C Programming Interview">C Programming Interview</option>
-                </select>
-
-                <label for="difficulty">Difficulty Level</label>
-
-                <select id="difficulty">
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Advanced">Advanced</option>
-                </select>
-
-                <button id="startBtn" class="start-btn">
-                    Start My Interview →
-                </button>
-
-                <p class="note">
-                    ✨ Choose your level and begin your AI practice session.
-                </p>
-
-            </div>
-
-        </section>
-
-        <!-- LIVE INTERVIEW AREA -->
-        <section class="interview-area" id="interviewArea">
-
-            <div class="live-heading">
+            <div class="motivation-card">
+                <span>🚀</span>
                 <div>
-                    <p class="small-heading">LIVE PRACTICE SESSION</p>
-                    <h2>🤖 AI Interviewer</h2>
+                    <h3>Keep Going!</h3>
+                    <p>You're doing great!</p>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- CENTER INTERVIEW AREA -->
+        <section class="center-panel" id="practice">
+
+            <div class="interview-top">
+                <div class="progress-container">
+                    <div id="progressBar"></div>
                 </div>
 
-                <span class="live-badge">● LIVE SESSION</span>
+                <p id="progressText">Question 1 of 3</p>
+
+                <div class="timer-pill">
+                    <span>◷</span>
+                    <strong id="sessionTimer">01:30</strong>
+                </div>
             </div>
 
-            <div class="progress-info">
-                <p id="progressText">Interview Progress</p>
+            <!-- AI ROBOT INTERVIEWER -->
+            <div class="robot-stage">
+
+                <div class="sound-wave">▮ ▮ ▮ ▮ ▮</div>
+
+                <div class="main-robot">
+                    <div class="robot-head">
+                        <div class="robot-ear left"></div>
+                        <div class="robot-ear right"></div>
+                        <div class="robot-face">
+                            <span>●</span>
+                            <span>●</span>
+                            <div class="robot-smile"></div>
+                        </div>
+                    </div>
+                    <div class="robot-body">
+                        <div class="robot-button"></div>
+                    </div>
+                    <div class="robot-hand">👋</div>
+                </div>
+
+                <div class="speech-bubble">
+                    <p>Hello Srinu! 👋</p>
+                    <p>Let's start your interview.</p>
+                    <h2>Tell me about yourself.</h2>
+                </div>
+
             </div>
 
-            <div class="progress-container">
-                <div id="progressBar"></div>
-            </div>
-
+            <!-- CURRENT QUESTION -->
             <div class="question-card">
-                <p class="small-heading">YOUR QUESTION</p>
-                <div id="question"></div>
+                <div class="question-label">YOUR INTERVIEW QUESTION</div>
+                <div id="question">
+                    Your interview question will appear here.
+                </div>
+
+                <button id="followUpBtn" class="followup-btn" type="button">
+                    💬 Ask Follow-up Question
+                </button>
             </div>
 
-            <label for="answer">Your Answer</label>
-
+            <!-- ANSWER -->
             <textarea
                 id="answer"
-                placeholder="Type your answer here... Be confident and explain your thoughts clearly."
+                rows="5"
+                placeholder="Type your answer here..."
             ></textarea>
 
-            <div class="actions">
+            <div class="answer-info">
+                <span id="wordCount">0 words</span>
+                <span id="voiceStatus">Voice mode ready</span>
+            </div>
 
-                <button id="micBtn" class="mic-btn">
+            <div class="action-buttons">
+                <button id="micBtn" class="speak-btn" type="button">
                     🎙️ Speak
                 </button>
 
-                <button id="submitBtn" class="submit-btn">
-                    Submit Answer →
+                <button id="submitBtn" class="submit-btn" type="button">
+                    ➤ Submit Answer
                 </button>
-
             </div>
 
-            <div id="feedback"></div>
-
+            <div id="feedback" aria-live="polite"></div>
             <div id="dashboard"></div>
 
         </section>
 
-    </main>
+        <!-- RIGHT SIDEBAR -->
+        <aside class="right-panel">
 
-    <!-- FOOTER -->
-    <footer>
-        <div class="footer-logo">✦ IntervAI</div>
+            <!-- CHAT BUDDY -->
+            <div class="side-card buddy-card">
+                <div class="side-heading">
+                    <h3>💬 AI Chat Buddy</h3>
+                    <span>🟢 Online</span>
+                </div>
 
-        <p>Practice. Improve. Succeed.</p>
+                <div class="buddy-message">
+                    <div class="mini-robot">🤖</div>
+                    <div class="message-bubble">
+                        Great! You can ask follow-up questions or seek more guidance.
+                    </div>
+                </div>
 
-        <p class="copyright">
-            © 2026 IntervAI. Built with passion for better careers.
-        </p>
-    </footer>
+                <div class="buddy-input">
+                    <input type="text" placeholder="Ask a doubt..." id="buddyInput">
+                    <button type="button" id="buddySend">➤</button>
+                </div>
+                <p class="buddy-note">Chat Buddy preview</p>
+            </div>
 
-    <script src="script.js"></script>
+            <!-- QUICK TIPS -->
+            <div class="side-card tips-card">
+                <h3>💡 Quick Tips</h3>
+                <p>✅ Be confident and clear</p>
+                <p>✅ Give real examples</p>
+                <p>✅ Keep your answers concise</p>
+            </div>
+
+            <!-- NEXT FEATURE -->
+            <div class="side-card next-card">
+                <span>👑</span>
+                <div>
+                    <h3>Next Feature</h3>
+                    <p>Explore Performance Analytics to see your complete report!</p>
+                    <a href="#history">View Analytics →</a>
+                </div>
+            </div>
+
+            <div class="performance-message">
+                ⭐ Excellent Performance!
+                <p>You're an interview star! 🚀</p>
+            </div>
+
+            <button id="startBtn" class="try-again-btn" type="button">
+                Try Again ↻
+            </button>
+
+        </aside>
+
+    </section>
+
+    <!-- PERFORMANCE RESULT -->
+    <section class="result-panel">
+        <div class="trophy">🏆</div>
+
+        <div class="result-title">
+            <h2>🟢 Interview Completed!</h2>
+            <p>Here's your performance summary</p>
+        </div>
+
+        <div class="overall-score">
+            <div class="score-circle">
+                <strong>8.5</strong>
+                <span>/10</span>
+            </div>
+            <p>Overall Score</p>
+        </div>
+
+        <div class="score-breakdown">
+            <div class="score-row">
+                <span>Relevance</span>
+                <div class="score-track"><div class="relevance"></div></div>
+                <b>9.0</b>
+            </div>
+
+            <div class="score-row">
+                <span>Clarity</span>
+                <div class="score-track"><div class="clarity"></div></div>
+                <b>8.5</b>
+            </div>
+
+            <div class="score-row">
+                <span>Completeness</span>
+                <div class="score-track"><div class="complete"></div></div>
+                <b>8.0</b>
+            </div>
+
+            <div class="score-row">
+                <span>Communication</span>
+                <div class="score-track"><div class="communication"></div></div>
+                <b>9.0</b>
+            </div>
+        </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <details class="settings-panel">
+        <summary>⚙️ Interview Settings</summary>
+
+        <div class="settings-content">
+            <label for="category">Interview Category</label>
+            <select id="category">
+                <option value="HR Interview">HR Interview</option>
+                <option value="Technical Interview">Technical Interview</option>
+                <option value="Java Interview">Java Interview</option>
+                <option value="C Programming Interview">C Programming Interview</option>
+            </select>
+
+            <label for="difficulty">Difficulty Level</label>
+            <select id="difficulty">
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+            </select>
+
+            <label for="timerDuration">Time Per Question</label>
+            <select id="timerDuration">
+                <option value="60">1 Minute</option>
+                <option value="90" selected>90 Seconds</option>
+                <option value="120">2 Minutes</option>
+                <option value="180">3 Minutes</option>
+            </select>
+        </div>
+    </details>
+
+    <!-- ACHIEVEMENTS -->
+    <section class="extra-section" id="achievements">
+        <h2>🏅 Your Achievements</h2>
+        <div id="badgeCollection" class="badge-collection">
+            Complete your first interview to unlock your first badge!
+        </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="extra-section" id="history">
+        <h2>📊 Performance History</h2>
+        <div id="analyticsSummary">
+            Complete an interview to track your performance.
+        </div>
+        <div id="historyList">
+            No interview history yet.
+        </div>
+    </section>
+
+</main>
+
+<footer id="about">
+    <h2>🎙️ IntervAI 2.0</h2>
+    <p>Practice. Improve. Succeed.</p>
+    <p>© 2026 IntervAI. Built with passion for better careers.</p>
+</footer>
+
+<script src="script.js"></script>
 
 </body>
 </html>

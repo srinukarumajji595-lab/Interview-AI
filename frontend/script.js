@@ -1,3 +1,4 @@
+
 // ==========================================
 // GET HTML ELEMENTS
 // ==========================================
@@ -17,6 +18,14 @@ const micBtn = document.getElementById("micBtn");
 const progressBar = document.getElementById("progressBar");
 const progressText = document.getElementById("progressText");
 const dashboard = document.getElementById("dashboard");
+
+
+// ==========================================
+// BACKEND URL
+// ==========================================
+
+const API_URL =
+    "https://interview-ai-backend-20oq.onrender.com/evaluate";
 
 
 // ==========================================
@@ -191,25 +200,23 @@ submitBtn.addEventListener("click", async function () {
 
     try {
 
-        const response = await fetch(
-            "http://localhost:3000/evaluate",
-            {
-                method: "POST",
+        const response = await fetch(API_URL, {
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
+            method: "POST",
 
-                body: JSON.stringify({
+            headers: {
+                "Content-Type": "application/json"
+            },
 
-                    question: selectedQuestions[currentQuestion],
-                    answer: userAnswer,
-                    category: category.value,
-                    difficulty: difficulty.value
+            body: JSON.stringify({
 
-                })
-            }
-        );
+                question: selectedQuestions[currentQuestion],
+                answer: userAnswer,
+                category: category.value,
+                difficulty: difficulty.value
+
+            })
+        });
 
         const data = await response.json();
 

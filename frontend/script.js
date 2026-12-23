@@ -1,7 +1,9 @@
 
 // ==========================================
-// GET HTML ELEMENTS
+// INTERVAI - INTERACTIVE JAVASCRIPT
 // ==========================================
+
+// GET HTML ELEMENTS
 
 const startBtn = document.getElementById("startBtn");
 const category = document.getElementById("category");
@@ -19,10 +21,7 @@ const progressBar = document.getElementById("progressBar");
 const progressText = document.getElementById("progressText");
 const dashboard = document.getElementById("dashboard");
 
-
-// ==========================================
-// BACKEND URL
-// ==========================================
+// BACKEND URL - PRESERVED
 
 const API_URL =
     "https://interview-ai-backend-20oq.onrender.com/evaluate";
@@ -74,6 +73,104 @@ let nextQuestionTimer = null;
 
 
 // ==========================================
+// ADD SMALL UI ENHANCEMENTS
+// ==========================================
+
+const extraStyles = document.createElement("style");
+
+extraStyles.textContent = `
+
+    #answerCounter {
+        text-align: right;
+        color: #9db8d5;
+        font-size: 12px;
+        margin-top: 7px;
+    }
+
+    #feedback {
+        white-space: pre-wrap;
+        line-height: 1.7;
+    }
+
+    .question-animate {
+        animation: questionAppear 0.45s ease;
+    }
+
+    @keyframes questionAppear {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .evaluation-loader {
+        display: inline-block;
+        width: 13px;
+        height: 13px;
+        border: 2px solid #8abaff;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: loaderSpin 0.8s linear infinite;
+        margin-right: 8px;
+        vertical-align: middle;
+    }
+
+    @keyframes loaderSpin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .score-fill {
+        transition: width 1.2s ease;
+    }
+
+    #restartBtn {
+        cursor: pointer;
+        padding: 12px 24px;
+        border: none;
+        border-radius: 10px;
+        color: white;
+        background: linear-gradient(90deg, #4776e6, #00c6ff);
+        font-weight: bold;
+        margin-top: 18px;
+    }
+
+    #restartBtn:hover {
+        transform: translateY(-2px);
+    }
+
+`;
+
+document.head.appendChild(extraStyles);
+
+
+// ==========================================
+// ANSWER CHARACTER COUNTER
+// ==========================================
+
+const answerCounter = document.createElement("div");
+
+answerCounter.id = "answerCounter";
+answerCounter.innerText = "0 characters";
+
+answer.insertAdjacentElement("afterend", answerCounter);
+
+answer.addEventListener("input", function () {
+
+    const count = answer.value.length;
+
+    answerCounter.innerText =
+        count + (count === 1 ? " character" : " characters");
+
+});
+
+
+// ==========================================
 // VALIDATE SCORE
 // ==========================================
 
@@ -107,7 +204,10 @@ function updateProgress() {
 
     if (total === 0) return;
 
-    const percentage = (currentQuestion / total) * 100;
+    const percentage =
+        currentQuestion >= total
+            ? 100
+            : (currentQuestion / total) * 100;
 
     progressBar.style.width = percentage + "%";
 
@@ -125,6 +225,26 @@ function updateProgress() {
 
 
 // ==========================================
+// DISPLAY QUESTION WITH ANIMATION
+// ==========================================
+
+function displayQuestion() {
+
+    question.classList.remove("question-animate");
+
+    // Restart animation
+    void question.offsetWidth;
+
+    question.innerText =
+        selectedQuestions[currentQuestion];
+
+    question.classList.add("question-animate");
+
+    speakText(question.innerText);
+}
+
+
+// ==========================================
 // START INTERVIEW
 // ==========================================
 
@@ -134,6 +254,8 @@ startBtn.addEventListener("click", function () {
         clearTimeout(nextQuestionTimer);
         nextQuestionTimer = null;
     }
+
+    window.speechSynthesis.cancel();
 
     currentQuestion = 0;
     scores = [];
@@ -154,23 +276,26 @@ startBtn.addEventListener("click", function () {
     feedback.innerText = "";
 
     answer.style.display = "block";
+    answer.value = "";
+
+    answerCounter.innerText = "0 characters";
+
     micBtn.style.display = "inline-block";
     submitBtn.style.display = "inline-block";
 
-    answer.value = "";
+    micBtn.disabled = false;
 
     submitBtn.disabled = false;
     submitBtn.innerText = "Submit Answer";
 
-    question.innerText = selectedQuestions[currentQuestion];
-
     updateProgress();
-
-    speakText(question.innerText);
+    displayQuestion();
 
     interviewArea.scrollIntoView({
-        behavior: "smooth"
+        behavior: "smooth",
+        block: "start"
     });
+
 });
 
 
@@ -188,6 +313,7 @@ submitBtn.addEventListener("click", async function () {
 
     if (userAnswer === "") {
         alert("Please enter your answer!");
+        answer.focus();
         return;
     }
 
@@ -196,7 +322,9 @@ submitBtn.addEventListener("click", async function () {
     submitBtn.disabled = true;
     submitBtn.innerText = "Evaluating...";
 
-    feedback.innerText = "Evaluating your answer...";
+    feedback.innerHTML =
+        '<span class="evaluation-loader"></span>' +
+        "AI is evaluating your answer...";
 
     try {
 
@@ -216,6 +344,7 @@ submitBtn.addEventListener("click", async function () {
                 difficulty: difficulty.value
 
             })
+
         });
 
         const data = await response.json();
@@ -228,11 +357,11 @@ submitBtn.addEventListener("click", async function () {
             );
         }
 
-        // CHECK RESPONSE
-
         if (!data.scores) {
             throw new Error("Score information is missing.");
         }
+
+        // VALIDATE SCORES
 
         const rawScores = data.scores;
 
@@ -250,24 +379,28 @@ submitBtn.addEventListener("click", async function () {
             .filter(key => evaluatedScores[key] === null);
 
         if (missingScores.length > 0) {
+
             throw new Error(
                 "Missing scores: " + missingScores.join(", ")
             );
+
         }
 
         // SAVE SCORES
 
         scores.push(evaluatedScores);
 
-        // DISPLAY FEEDBACK
+        // GET SUGGESTIONS
 
         const suggestions = Array.isArray(data.suggestions)
             ? data.suggestions
             : [];
 
+        // DISPLAY FEEDBACK
+
         feedback.innerText =
 
-            "INTERVIEW EVALUATION\n\n" +
+            "✦ INTERVIEW EVALUATION\n\n" +
 
             "Relevance: " +
             evaluatedScores.relevance + "/10\n" +
@@ -285,7 +418,7 @@ submitBtn.addEventListener("click", async function () {
             evaluatedScores.overall + "/10\n\n" +
 
             "Feedback:\n" +
-            data.feedback + "\n\n" +
+            (data.feedback || "No additional feedback.") + "\n\n" +
 
             "Suggestions:\n" +
 
@@ -294,7 +427,7 @@ submitBtn.addEventListener("click", async function () {
                     (item, index) =>
                         (index + 1) + ". " + item
                   ).join("\n")
-                : "Keep practising.");
+                : "Keep practising!");
 
         console.log("Saved Scores:", scores);
 
@@ -310,29 +443,35 @@ submitBtn.addEventListener("click", async function () {
 
             if (currentQuestion < selectedQuestions.length) {
 
-                question.innerText =
-                    selectedQuestions[currentQuestion];
-
                 answer.value = "";
+                answerCounter.innerText = "0 characters";
+
                 feedback.innerText = "";
 
                 submitBtn.innerText = "Submit Answer";
                 submitBtn.disabled = false;
 
-                speakText(question.innerText);
+                displayQuestion();
 
             } else {
 
+                // INTERVIEW COMPLETED
+
                 interviewActive = false;
+
+                window.speechSynthesis.cancel();
 
                 question.innerText =
                     "🎉 Congratulations! Interview Completed!";
 
                 answer.style.display = "none";
+                answerCounter.style.display = "none";
+
                 micBtn.style.display = "none";
                 submitBtn.style.display = "none";
 
                 showPerformanceSummary();
+
             }
 
             evaluationInProgress = false;
@@ -351,7 +490,9 @@ submitBtn.addEventListener("click", async function () {
         submitBtn.innerText = "Submit Answer";
 
         evaluationInProgress = false;
+
     }
+
 });
 
 
@@ -371,6 +512,7 @@ function calculateAverage(key) {
     );
 
     return Number((total / scores.length).toFixed(1));
+
 }
 
 
@@ -380,32 +522,37 @@ function calculateAverage(key) {
 
 function createScoreBar(label, value) {
 
-    const percentage = value * 10;
-
     return `
+
         <div class="score-item">
 
             <div class="score-heading">
+
                 <span>${label}</span>
+
                 <strong>${value}/10</strong>
+
             </div>
 
             <div class="score-track">
 
                 <div
                     class="score-fill"
-                    style="width: ${percentage}%"
+                    data-score="${value * 10}"
+                    style="width: 0%"
                 ></div>
 
             </div>
 
         </div>
+
     `;
+
 }
 
 
 // ==========================================
-// FINAL PERFORMANCE DASHBOARD
+// PERFORMANCE DASHBOARD
 // ==========================================
 
 function showPerformanceSummary() {
@@ -438,6 +585,7 @@ function showPerformanceSummary() {
     } else {
 
         performanceLevel = "Needs Improvement 📚";
+
     }
 
     // FIND WEAKEST AREA
@@ -504,24 +652,44 @@ function showPerformanceSummary() {
             </div>
 
             <button id="restartBtn">
-                Restart Interview
+                ↻ Restart Interview
             </button>
 
         </div>
+
     `;
+
+    // ANIMATE SCORE BARS
+
+    requestAnimationFrame(function () {
+
+        const bars = dashboard.querySelectorAll(".score-fill");
+
+        bars.forEach(function (bar) {
+
+            bar.style.width =
+                bar.dataset.score + "%";
+
+        });
+
+    });
 
     // RESTART BUTTON
 
     document.getElementById("restartBtn")
         .addEventListener("click", function () {
 
+            answerCounter.style.display = "block";
+
             startBtn.click();
 
         });
 
     dashboard.scrollIntoView({
-        behavior: "smooth"
+        behavior: "smooth",
+        block: "start"
     });
+
 }
 
 
@@ -557,10 +725,17 @@ if (SpeechRecognition) {
         micBtn.innerText = "🎙️ Listening...";
 
         try {
+
             recognition.start();
+
         } catch (error) {
+
             console.error("Microphone Error:", error);
+
+            micBtn.innerText = "🎙️ Speak";
+
         }
+
     });
 
     recognition.onresult = function (event) {
@@ -570,11 +745,17 @@ if (SpeechRecognition) {
 
         answer.value +=
             (answer.value ? " " : "") + spokenText;
+
+        answer.dispatchEvent(new Event("input"));
+
     };
 
     recognition.onend = function () {
 
-        micBtn.innerText = "🎙️ Speak";
+        if (interviewActive) {
+            micBtn.innerText = "🎙️ Speak";
+        }
+
     };
 
     recognition.onerror = function (event) {
@@ -582,12 +763,14 @@ if (SpeechRecognition) {
         micBtn.innerText = "🎙️ Speak";
 
         console.error("Microphone Error:", event.error);
+
     };
 
 } else {
 
     micBtn.disabled = true;
     micBtn.innerText = "Voice not supported";
+
 }
 
 
@@ -596,6 +779,10 @@ if (SpeechRecognition) {
 // ==========================================
 
 function speakText(text) {
+
+    if (!("speechSynthesis" in window)) {
+        return;
+    }
 
     window.speechSynthesis.cancel();
 
@@ -606,4 +793,205 @@ function speakText(text) {
     speech.pitch = 1;
 
     window.speechSynthesis.speak(speech);
+
 }
+
+// ==========================================
+// INTERACTIVE FEATURE CARDS
+// ==========================================
+
+const featureCards = document.querySelectorAll(".feature-card");
+
+// Create feedback popup
+const featurePopup = document.createElement("div");
+
+featurePopup.id = "featurePopup";
+
+featurePopup.innerHTML = `
+    <div class="feature-popup-content">
+        <button id="closeFeaturePopup" aria-label="Close popup">×</button>
+        <h2 id="featurePopupTitle"></h2>
+        <p id="featurePopupText"></p>
+    </div>
+`;
+
+document.body.appendChild(featurePopup);
+
+
+// Popup styling
+const featureStyle = document.createElement("style");
+
+featureStyle.textContent = `
+
+    .feature-card {
+        cursor: pointer;
+        transition: transform 0.3s ease,
+                    box-shadow 0.3s ease,
+                    border-color 0.3s ease;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-9px);
+        box-shadow: 0 12px 35px rgba(0, 150, 255, 0.2);
+        border-color: #4daaff;
+    }
+
+    .feature-card:focus-visible {
+        outline: 2px solid #4daaff;
+        outline-offset: 4px;
+    }
+
+    #featurePopup {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0, 0, 0, 0.75);
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .feature-popup-content {
+        position: relative;
+        background: #10243b;
+        color: white;
+        padding: 35px;
+        border: 1px solid #347fc0;
+        border-radius: 18px;
+        max-width: 430px;
+        width: 100%;
+        text-align: center;
+        animation: popupAppear 0.3s ease;
+    }
+
+    .feature-popup-content h2 {
+        margin-bottom: 15px;
+        color: #73baff;
+    }
+
+    .feature-popup-content p {
+        line-height: 1.7;
+        color: #d5e4f5;
+    }
+
+    #closeFeaturePopup {
+        position: absolute;
+        right: 15px;
+        top: 10px;
+        border: none;
+        background: transparent;
+        color: white;
+        font-size: 28px;
+        cursor: pointer;
+    }
+
+    @keyframes popupAppear {
+        from {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+`;
+
+document.head.appendChild(featureStyle);
+
+
+// Show popup
+function showFeaturePopup(title, message) {
+
+    document.getElementById("featurePopupTitle").innerText = title;
+
+    document.getElementById("featurePopupText").innerText = message;
+
+    featurePopup.style.display = "flex";
+
+}
+
+
+// Close popup
+document.getElementById("closeFeaturePopup")
+    .addEventListener("click", function () {
+
+        featurePopup.style.display = "none";
+
+    });
+
+featurePopup.addEventListener("click", function (event) {
+
+    if (event.target === featurePopup) {
+        featurePopup.style.display = "none";
+    }
+
+});
+
+
+// Feature card actions
+const featureActions = [
+
+    function () {
+        document.getElementById("practice")
+            .scrollIntoView({ behavior: "smooth" });
+    },
+
+    function () {
+        showFeaturePopup(
+            "📊 Instant AI Feedback",
+            "IntervAI evaluates your answers based on relevance, clarity, completeness and communication. You receive scores and suggestions to improve your interview performance."
+        );
+    },
+
+    function () {
+        document.getElementById("category").scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+
+        document.getElementById("category").focus();
+    },
+
+    function () {
+        document.getElementById("practice")
+            .scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+
+        setTimeout(function () {
+
+            document.getElementById("micBtn").focus();
+
+            showFeaturePopup(
+                "🎤 Voice Practice",
+                "Select your interview category, start a practice session and click the Speak button to answer using your microphone. Allow microphone permission when your browser asks."
+            );
+
+        }, 600);
+    }
+
+];
+
+featureCards.forEach(function (card, index) {
+
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+
+    card.addEventListener("click", featureActions[index]);
+
+    card.addEventListener("keydown", function (event) {
+
+        if (event.key === "Enter" || event.key === " ") {
+
+            event.preventDefault();
+            featureActions[index]();
+
+        }
+
+    });
+
+});

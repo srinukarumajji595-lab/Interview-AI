@@ -1,136 +1,82 @@
+// ========================================
+// INTERVAI 2.0 - COMPLETE SCRIPT
+// ========================================
 
-// ==========================================
-// INTERVAI 2.0 - UPDATED COMPLETE SCRIPT
-// Dynamic Points Panel Fix
-// Existing index.html compatible
-// ==========================================
+const API_URL = "https://interview-ai-backend-20oq.onrender.com/evaluate";
 
+const $ = id => document.getElementById(id);
 
-// 1. HTML ELEMENTS
+const startBtn = $("startBtn");
+const heroStartBtn = $("heroStartBtn");
+const endBtn = $("endBtn");
+const nextBtn = $("nextBtn");
+const submitBtn = $("submitBtn");
+const micBtn = $("micBtn");
 
-const startBtn = document.getElementById("startBtn");
-const category = document.getElementById("category");
-const difficulty = document.getElementById("difficulty");
-
-const interviewArea = document.getElementById("practice");
-const question = document.getElementById("question");
-const answer = document.getElementById("answer");
-
-const submitBtn = document.getElementById("submitBtn");
-const feedback = document.getElementById("feedback");
-const micBtn = document.getElementById("micBtn");
-
-const progressBar = document.getElementById("progressBar");
-const progressText = document.getElementById("progressText");
-const dashboard = document.getElementById("dashboard");
-
-const timerDuration = document.getElementById("timerDuration");
-const sessionTimer = document.getElementById("sessionTimer");
-const followUpBtn = document.getElementById("followUpBtn");
-
-const wordCount = document.getElementById("wordCount");
-const voiceStatus = document.getElementById("voiceStatus");
-
-const xpValue = document.getElementById("xpValue");
-const streakValue = document.getElementById("streakValue");
-const completedValue = document.getElementById("completedValue");
-
-const badgeCollection = document.getElementById("badgeCollection");
-const analyticsSummary = document.getElementById("analyticsSummary");
-const historyList = document.getElementById("historyList");
-
-
-// 2. REQUIRED ELEMENT CHECK
-
-if (!startBtn || !question || !answer || !category) {
-    console.error("Required HTML elements are missing!");
-}
-
-
-// 3. BACKEND URL
-
-const API_URL =
-    "https://interview-ai-backend-20oq.onrender.com/evaluate";
-
-
-// 4. QUESTIONS
+const category = $("category");
+const difficulty = $("difficulty");
+const timerDuration = $("timerDuration");
+const question = $("question");
+const answer = $("answer");
+const feedback = $("feedback");
 
 const questions = {
-
-    "HR Interview": [
+    "HR": [
         "Tell me about yourself.",
-        "What are your strengths?",
-        "Why should we hire you?"
+        "What are your strengths and weaknesses?",
+        "Why should we hire you?",
+        "Where do you see yourself in five years?",
+        "How do you handle challenges?"
     ],
-
-    "Technical Interview": [
-        "What is an algorithm?",
-        "Explain the difference between compiler and interpreter.",
-        "What is a data structure?"
+    "Technical": [
+        "What is a HashSet in Java? Explain with an example.",
+        "What is the difference between a compiler and an interpreter?",
+        "What is a data structure?",
+        "Explain the difference between an array and a linked list.",
+        "What is an algorithm?"
     ],
-
-    "Java Interview": [
+    "Java": [
         "What is Java?",
-        "Explain inheritance in Java.",
-        "What is polymorphism?"
+        "Explain inheritance with an example.",
+        "What is polymorphism?",
+        "What is the difference between JDK, JRE and JVM?",
+        "What is an interface in Java?"
     ],
-
-    "C Programming Interview": [
+    "C Programming": [
         "What is a pointer in C?",
         "What is an array?",
-        "Explain the difference between while and do-while."
+        "Explain while and do-while loops.",
+        "What is a function in C?",
+        "What is the difference between structure and union?"
     ]
-
 };
 
+// SESSION DATA
 
-// 5. VARIABLES
-
-let currentQuestion = 0;
 let selectedQuestions = [];
+let currentQuestion = 0;
 let scores = [];
-
 let interviewActive = false;
-let evaluationInProgress = false;
-
+let evaluating = false;
 let timerInterval = null;
-let nextQuestionTimer = null;
-
-let remainingTime = 90;
-
-let followUpAdded = new Set();
-let sessionSaved = false;
-
+let remainingTime = 300;
 let recognition = null;
-let isListening = false;
+let listening = false;
 
-
-// 6. LOCAL STORAGE
+// USER DATA
 
 const STORAGE_KEY = "intervAI_user_progress";
 
-function getStoredData() {
-
+function loadProgress() {
     try {
-
-        const saved = JSON.parse(
-            localStorage.getItem(STORAGE_KEY)
-        );
-
-        return {
-            xp: Number(saved?.xp) || 0,
-            completed: Number(saved?.completed) || 0,
-            streak: Number(saved?.streak) || 0,
-            lastPracticeDate: saved?.lastPracticeDate || "",
-            history: Array.isArray(saved?.history)
-                ? saved.history
-                : []
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+            xp: 0,
+            completed: 0,
+            streak: 0,
+            lastPracticeDate: "",
+            history: []
         };
-
-    } catch (error) {
-
-        console.error("Storage error:", error);
-
+    } catch {
         return {
             xp: 0,
             completed: 0,
@@ -138,1288 +84,747 @@ function getStoredData() {
             lastPracticeDate: "",
             history: []
         };
-
     }
-
 }
 
-let userProgress = getStoredData();
-
+let userProgress = loadProgress();
 
 function saveProgress() {
-
-    try {
-
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(userProgress)
-        );
-
-    } catch (error) {
-
-        console.error("Unable to save progress:", error);
-
-    }
-
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(userProgress));
 }
 
+// ========================================
+// USER STATISTICS
+// ========================================
 
-// 7. DATE FUNCTIONS
+function updateStats() {
+    $("xpValue").textContent = userProgress.xp;
+    $("topXP").textContent = userProgress.xp;
+    $("streakValue").textContent = userProgress.streak;
+    $("completedValue").textContent = userProgress.completed;
+    $("levelValue").textContent =
+        Math.floor(userProgress.xp / 200) + 1;
 
-function getTodayDate() {
-
-    const date = new Date();
-
-    return [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0")
-    ].join("-");
-
+    updateAchievements();
+    updateHistory();
 }
-
-
-function getYesterdayDate() {
-
-    const date = new Date();
-
-    date.setDate(date.getDate() - 1);
-
-    return [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0")
-    ].join("-");
-
-}
-
-
-// 8. STATISTICS
-
-function updateStatistics() {
-
-    if (xpValue) {
-        xpValue.innerText = userProgress.xp + " XP";
-    }
-
-    if (streakValue) {
-        streakValue.innerText = userProgress.streak + " Days";
-    }
-
-    if (completedValue) {
-        completedValue.innerText = userProgress.completed;
-    }
-
-}
-
-
-function getHistoryAverage() {
-
-    if (!userProgress.history.length) return 0;
-
-    const total = userProgress.history.reduce(
-        (sum, item) => sum + Number(item.score || 0),
-        0
-    );
-
-    return total / userProgress.history.length;
-
-}
-
-
-// 9. ACHIEVEMENTS
 
 function updateAchievements() {
-
-    if (!badgeCollection) return;
-
-    const achievements = [
-
-        ["🎯", "First Interview", "Complete your first interview.", userProgress.completed >= 1],
-
-        ["🚀", "Getting Started", "Complete three interviews.", userProgress.completed >= 3],
-
-        ["🏆", "Interview Pro", "Complete five interviews.", userProgress.completed >= 5],
-
-        ["⭐", "XP Collector", "Earn 200 XP.", userProgress.xp >= 200],
-
-        ["🌟", "High Performer", "Average score of 8 or more.", getHistoryAverage() >= 8 && userProgress.completed > 0],
-
-        ["🔥", "Consistency", "Build a three-day streak.", userProgress.streak >= 3]
-
+    const badges = [
+        ["🎯", "First Interview", userProgress.completed >= 1],
+        ["⭐", "Getting Started", userProgress.completed >= 3],
+        ["🏆", "Interview Pro", userProgress.completed >= 5],
+        ["⚡", "XP Collector", userProgress.xp >= 200],
+        ["🔥", "Consistency", userProgress.streak >= 3]
     ];
 
-    badgeCollection.innerHTML = "";
-
-    achievements.forEach(item => {
-
-        const card = document.createElement("div");
-
-        card.className = item[3]
-            ? "badge-card"
-            : "badge-card locked";
-
-        const heading = document.createElement("h3");
-        heading.innerText = item[0] + " " + item[1];
-
-        const description = document.createElement("p");
-        description.innerText = item[2];
-
-        const status = document.createElement("p");
-        status.innerText = item[3] ? "✓ Unlocked" : "🔒 Locked";
-
-        card.append(heading, description, status);
-
-        badgeCollection.appendChild(card);
-
-    });
-
+    $("badgeCollection").innerHTML = badges.map(b => `
+        <div class="achievement-card" style="opacity:${b[2] ? 1 : 0.45}">
+            ${b[0]} ${b[1]} ${b[2] ? "✓" : "🔒"}
+        </div>
+    `).join("");
 }
 
+function updateHistory() {
+    const history = userProgress.history;
 
-// 10. HISTORY
-
-function updateHistoryDisplay() {
-
-    if (analyticsSummary) {
-
-        analyticsSummary.innerText =
-            `Completed: ${userProgress.completed} | ` +
-            `Average: ${getHistoryAverage().toFixed(1)}/10 | ` +
-            `XP: ${userProgress.xp}`;
-
-    }
-
-    if (!historyList) return;
-
-    historyList.innerHTML = "";
-
-    if (!userProgress.history.length) {
-
-        historyList.innerText = "No interview history yet.";
-
+    if (!history.length) {
+        $("historyList").innerHTML =
+            "<p>No practice sessions yet.</p>";
+        $("analyticsSummary").textContent =
+            "Start your first interview to see your progress.";
         return;
-
     }
 
-    userProgress.history.slice(-5).reverse().forEach(item => {
+    const average = Math.round(
+        history.reduce((sum, item) => sum + item.score, 0) /
+        history.length
+    );
 
-        const div = document.createElement("div");
+    $("analyticsSummary").textContent =
+        `Completed ${userProgress.completed} interviews. Average score: ${average}%.`;
 
-        div.className = "history-item";
-
-        const title = document.createElement("h3");
-
-        title.innerText =
-            `${item.category} - ${item.score}/10`;
-
-        const details = document.createElement("p");
-
-        details.innerText =
-            `${item.date} | ${item.difficulty} | ${item.questions} questions`;
-
-        div.append(title, details);
-
-        historyList.appendChild(div);
-
-    });
-
+    $("historyList").innerHTML = history.slice(0, 5).map(item => `
+        <div class="history-item">
+            <strong>${item.category}</strong> · ${item.difficulty}
+            · Score: ${item.score}%
+            <br><small>${item.date}</small>
+        </div>
+    `).join("");
 }
 
+// ========================================
+// TIMER
+// ========================================
 
-function refreshProgressUI() {
+function formatTime(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const secs = seconds % 60;
 
-    updateStatistics();
-    updateAchievements();
-    updateHistoryDisplay();
-
+    return `${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
-
-
-// 11. WORD COUNTER
-
-function updateWordCount() {
-
-    if (!answer || !wordCount) return;
-
-    const text = answer.value.trim();
-
-    const count = text ? text.split(/\s+/).length : 0;
-
-    wordCount.innerText = count + " words";
-
-}
-
-if (answer) {
-    answer.addEventListener("input", updateWordCount);
-}
-
-
-// 12. TIMER
-
-function stopTimer() {
-
-    if (timerInterval) {
-
-        clearInterval(timerInterval);
-
-        timerInterval = null;
-
-    }
-
-}
-
 
 function updateTimer() {
-
-    if (!sessionTimer) return;
-
-    const minutes = Math.floor(remainingTime / 60);
-    const seconds = remainingTime % 60;
-
-    sessionTimer.innerText =
-        `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-
+    $("sessionTimer").textContent = formatTime(remainingTime);
 }
 
-
 function startTimer() {
+    clearInterval(timerInterval);
 
-    stopTimer();
-
-    remainingTime = Number(timerDuration?.value) || 90;
-
+    remainingTime = Number(timerDuration.value) * 60;
     updateTimer();
 
     timerInterval = setInterval(() => {
+        if (!interviewActive) return;
 
-        if (!interviewActive || evaluationInProgress) return;
+        remainingTime--;
+        updateTimer();
 
-        if (remainingTime > 0) {
-
-            remainingTime--;
-
-            updateTimer();
-
-        } else {
-
-            stopTimer();
-
-            if (feedback) {
-
-                feedback.innerText =
-                    "⏰ Time is up! You can still submit your answer.";
-
-            }
-
+        if (remainingTime <= 0) {
+            clearInterval(timerInterval);
+            endInterview();
         }
-
     }, 1000);
-
 }
 
+function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+}
 
-// 13. TEXT TO SPEECH
+// ========================================
+// QUESTION PROGRESS
+// ========================================
 
-function speakText(text) {
+function updateProgress() {
+    const total = selectedQuestions.length || 5;
+    const completed = currentQuestion;
+    const percent = completed / total * 100;
 
+    $("progressText").textContent = `${completed}/${total}`;
+
+    $("progressCircle").style.background =
+        `conic-gradient(#39e6a0 ${percent}%, #087df5 ${percent}%)`;
+}
+
+// ========================================
+// VOICE QUESTION
+// ========================================
+
+function speak(text) {
     if (!("speechSynthesis" in window)) return;
 
     window.speechSynthesis.cancel();
 
     const speech = new SpeechSynthesisUtterance(text);
-
     speech.lang = "en-IN";
     speech.rate = 0.9;
 
     window.speechSynthesis.speak(speech);
-
 }
 
+// ========================================
+// RESET SCORES
+// ========================================
 
-// 14. PROGRESS
+function resetScores() {
+    $("overallScore").textContent = "0%";
 
-function updateProgress() {
-
-    const total = selectedQuestions.length;
-
-    if (!total) return;
-
-    const percentage =
-        currentQuestion >= total
-            ? 100
-            : currentQuestion / total * 100;
-
-    if (progressBar) {
-        progressBar.style.width = percentage + "%";
-    }
-
-    if (progressText) {
-
-        progressText.innerText =
-            currentQuestion < total
-                ? `Question ${currentQuestion + 1} of ${total}`
-                : "Interview Completed!";
-
-    }
-
-}
-
-
-// 15. AVERAGE SCORES
-
-function calculateAverage(key) {
-
-    if (!scores.length) return 0;
-
-    const total = scores.reduce(
-        (sum, item) => sum + Number(item[key] || 0),
-        0
-    );
-
-    return Number(
-        (total / scores.length).toFixed(1)
-    );
-
-}
-
-
-// 16. UPDATED RIGHT-SIDE PERFORMANCE PANEL
-
-function updateVisibleScorePanel() {
-
-    if (!scores.length) return;
-
-    const panel = document.querySelector(".result-panel");
-
-    if (!panel) {
-
-        console.error("Result panel not found!");
-        return;
-
-    }
-
-    const overall = calculateAverage("overall");
-    const relevance = calculateAverage("relevance");
-    const clarity = calculateAverage("clarity");
-    const completeness = calculateAverage("completeness");
-    const communication = calculateAverage("communication");
-
-    // OVERALL SCORE
-
-    const overallElement =
-        panel.querySelector(".score-circle strong");
-
-    if (overallElement) {
-
-        overallElement.textContent = overall.toFixed(1);
-
-    }
-
-    // INDIVIDUAL SCORE BARS
-
-    const scoreElements = [
-
-        { selector: ".relevance", score: relevance },
-        { selector: ".clarity", score: clarity },
-        { selector: ".complete", score: completeness },
-        { selector: ".communication", score: communication }
-
-    ];
-
-    scoreElements.forEach(item => {
-
-        const bar = panel.querySelector(item.selector);
-
-        if (!bar) {
-
-            console.error("Score bar not found:", item.selector);
-            return;
-
-        }
-
-        bar.style.width = (item.score * 10) + "%";
-
-        const row = bar.closest(".score-row");
-
-        const scoreText = row?.querySelector("b");
-
-        if (scoreText) {
-
-            scoreText.textContent = item.score.toFixed(1);
-
-        }
-
-    });
-
-    console.log("POINTS PANEL UPDATED SUCCESSFULLY!", {
-
-        overall,
-        relevance,
-        clarity,
-        completeness,
-        communication
-
-    });
-
-}
-
-
-// RESET VISIBLE SCORES
-
-function resetVisibleScorePanel() {
-
-    const panel = document.querySelector(".result-panel");
-
-    if (!panel) return;
-
-    const overallElement =
-        panel.querySelector(".score-circle strong");
-
-    if (overallElement) {
-
-        overallElement.textContent = "0.0";
-
-    }
-
-    const resetElements = [
-
-        ".relevance",
-        ".clarity",
-        ".complete",
-        ".communication"
-
-    ];
-
-    resetElements.forEach(selector => {
-
-        const bar = panel.querySelector(selector);
-
-        if (!bar) return;
-
+    document.querySelectorAll(".score-fill").forEach(bar => {
         bar.style.width = "0%";
-
-        const scoreText = bar.closest(".score-row")?.querySelector("b");
-
-        if (scoreText) {
-
-            scoreText.textContent = "0.0";
-
-        }
-
     });
 
+    [
+        "relevanceValue",
+        "clarityValue",
+        "completeValue",
+        "communicationValue"
+    ].forEach(id => {
+        $(id).textContent = "0%";
+    });
+
+    document.querySelector(".score-circle").style.background =
+        "conic-gradient(#35e7a1 0deg, #183c68 0deg)";
 }
 
-
-// 17. DISPLAY QUESTION
+// ========================================
+// DISPLAY QUESTION
+// ========================================
 
 function displayQuestion() {
-
-    if (!question) return;
-
     if (currentQuestion >= selectedQuestions.length) {
-
         completeInterview();
-
         return;
-
     }
 
-    question.innerText = selectedQuestions[currentQuestion];
+    question.textContent = selectedQuestions[currentQuestion];
+
+    answer.value = "";
+    $("wordCount").textContent = "0 / 500";
+    $("voiceStatus").textContent = "Ready to practice";
+    feedback.textContent = "";
+
+    submitBtn.disabled = false;
+    nextBtn.disabled = false;
 
     updateProgress();
-
-    speakText(question.innerText);
-
-    startTimer();
-
-    if (followUpBtn) {
-
-        followUpBtn.disabled =
-            followUpAdded.has(currentQuestion);
-
-    }
-
-    console.log("Question displayed:", question.innerText);
-
+    speak(selectedQuestions[currentQuestion]);
 }
 
-
-// 18. START INTERVIEW
+// ========================================
+// START INTERVIEW
+// ========================================
 
 function startInterview() {
-
-    console.log("Starting interview...");
-
-    if (!category || !questions[category.value]) {
-
-        alert("Please select a valid interview category.");
-
-        return;
-
-    }
-
-    if (nextQuestionTimer) {
-
-        clearTimeout(nextQuestionTimer);
-
-        nextQuestionTimer = null;
-
-    }
-
     stopTimer();
 
-    if (recognition && isListening) {
-
-        recognition.stop();
-
-    }
-
     if ("speechSynthesis" in window) {
-
-        window.speechSynthesis.cancel();
-
+        speechSynthesis.cancel();
     }
-
-    currentQuestion = 0;
-
-    scores = [];
-
-    followUpAdded.clear();
-
-    sessionSaved = false;
 
     selectedQuestions = [...questions[category.value]];
+    currentQuestion = 0;
+    scores = [];
 
     interviewActive = true;
+    evaluating = false;
 
-    evaluationInProgress = false;
-
-    if (dashboard) dashboard.innerHTML = "";
-
-    if (feedback) feedback.innerText = "";
-
-    answer.style.display = "block";
-    answer.disabled = false;
     answer.value = "";
+    feedback.textContent = "";
+    $("dashboard").textContent = "";
+    $("suggestionText").textContent =
+        "Your feedback will appear here.";
 
-    updateWordCount();
+    $("resultTitle").textContent = "Your Interview Results";
+    $("resultMessage").textContent =
+        "Complete a practice session to see your scores!";
 
-    resetVisibleScorePanel();
+    $("wordCount").textContent = "0 / 500";
 
-    if (wordCount) {
-        wordCount.style.display = "block";
-    }
-
-    if (submitBtn) {
-
-        submitBtn.style.display = "inline-block";
-        submitBtn.disabled = false;
-        submitBtn.innerText = "➤ Submit Answer";
-
-    }
-
-    if (micBtn) {
-
-        micBtn.style.display = "inline-block";
-        micBtn.disabled = false;
-        micBtn.innerText = "🎙️ Speak";
-
-    }
-
-    if (followUpBtn) {
-
-        followUpBtn.style.display = "inline-block";
-        followUpBtn.disabled = false;
-
-    }
-
-    if (voiceStatus) {
-
-        voiceStatus.innerText = "Voice practice is ready.";
-
-    }
-
-    if (sessionTimer) {
-
-        sessionTimer.style.color = "#a78bfa";
-
-    }
-
+    resetScores();
     displayQuestion();
+    startTimer();
 
-    if (interviewArea) {
-
-        interviewArea.scrollIntoView({
-
-            behavior: "smooth",
-            block: "start"
-
-        });
-
-    }
-
+    $("practice").scrollIntoView({ behavior: "smooth" });
 }
 
+// ========================================
+// SCORE CONVERSION
+// ========================================
 
-if (startBtn) {
-
-    startBtn.addEventListener("click", startInterview);
-
-} else {
-
-    console.error("Start button not found!");
-
-}
-
-
-// 19. FOLLOW-UP QUESTIONS
-
-function getFollowUpQuestion() {
-
-    const followUps = {
-
-        "HR Interview": [
-            "Can you give a real example?",
-            "What did you learn from that experience?"
-        ],
-
-        "Technical Interview": [
-            "Can you explain with an example?",
-            "What are its advantages?"
-        ],
-
-        "Java Interview": [
-            "Can you explain this using Java code?",
-            "Where is this concept used?"
-        ],
-
-        "C Programming Interview": [
-            "Can you explain with a C program?",
-            "How does this work in memory?"
-        ]
-
-    };
-
-    const list = followUps[category.value] || [
-        "Can you explain with an example?"
-    ];
-
-    return list[currentQuestion % list.length];
-
-}
-
-
-if (followUpBtn) {
-
-    followUpBtn.addEventListener("click", () => {
-
-        if (!interviewActive || evaluationInProgress) return;
-
-        if (followUpAdded.has(currentQuestion)) return;
-
-        const followUp = getFollowUpQuestion();
-
-        selectedQuestions.splice(
-            currentQuestion + 1,
-            0,
-            followUp
-        );
-
-        followUpAdded.add(currentQuestion);
-
-        followUpBtn.disabled = true;
-
-        updateProgress();
-
-    });
-
-}
-
-
-// 20. SCORE VALIDATION
-
-function getValidScore(value) {
-
-    if (
-        value === null ||
-        value === undefined ||
-        value === ""
-    ) {
-
-        return null;
-
-    }
-
+function toPercent(value) {
     const number = Number(value);
 
-    if (!Number.isFinite(number)) return null;
+    if (!Number.isFinite(number)) return 0;
 
-    return Math.max(0, Math.min(10, number));
-
+    return Math.max(0, Math.min(100,
+        Math.round(number <= 10 ? number * 10 : number)
+    ));
 }
 
-
-// 21. SUBMIT ANSWER AND BACKEND EVALUATION
-
-if (submitBtn) {
-
-    submitBtn.addEventListener("click", async () => {
-
-        if (!interviewActive || evaluationInProgress) return;
-
-        const userAnswer = answer.value.trim();
-
-        if (!userAnswer) {
-
-            alert("Please enter your answer!");
-
-            answer.focus();
-
-            return;
-
-        }
-
-        evaluationInProgress = true;
-
-        stopTimer();
-
-        submitBtn.disabled = true;
-        submitBtn.innerText = "Evaluating...";
-
-        if (micBtn) micBtn.disabled = true;
-        if (followUpBtn) followUpBtn.disabled = true;
-
-        if (feedback) {
-
-            feedback.innerText = "AI is evaluating your answer...";
-
-        }
-
-        try {
-
-            const response = await fetch(API_URL, {
-
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-
-                    question: selectedQuestions[currentQuestion],
-                    answer: userAnswer,
-                    category: category.value,
-                    difficulty: difficulty.value
-
-                })
-
-            });
-
-            const data = await response.json();
-
-            console.log("Backend Response:", data);
-
-            if (!response.ok) {
-
-                throw new Error(
-                    data.error || "Evaluation failed."
-                );
-
-            }
-
-            if (!data.scores) {
-
-                throw new Error("Backend did not return scores.");
-
-            }
-
-            const raw = data.scores;
-
-            const result = {
-
-                relevance: getValidScore(raw.relevance),
-
-                clarity: getValidScore(raw.clarity),
-
-                completeness: getValidScore(
-                    raw.completeness ?? raw.concept
-                ),
-
-                communication: getValidScore(raw.communication),
-
-                overall: getValidScore(raw.overall)
-
-            };
-
-            if (
-                Object.values(result).some(
-                    value => value === null
-                )
-            ) {
-
-                console.error("Invalid score object:", raw);
-
-                throw new Error(
-                    "Backend returned missing or invalid scores. Check ai.js."
-                );
-
-            }
-
-            // STORE SCORES
-
-            scores.push(result);
-
-            console.log("Stored scores:", scores);
-
-            // UPDATE POINTS PANEL
-
-            updateVisibleScorePanel();
-
-            // FEEDBACK
-
-            const suggestions = Array.isArray(data.suggestions)
-                ? data.suggestions
-                : [];
-
-            if (feedback) {
-
-                feedback.innerText =
-
-                    "✦ INTERVIEW EVALUATION\n\n" +
-
-                    `Relevance: ${result.relevance}/10\n` +
-
-                    `Clarity: ${result.clarity}/10\n` +
-
-                    `Completeness: ${result.completeness}/10\n` +
-
-                    `Communication: ${result.communication}/10\n\n` +
-
-                    `Overall Score: ${result.overall}/10\n\n` +
-
-                    `Feedback:\n${data.feedback || "Keep practising!"}\n\n` +
-
-                    "Suggestions:\n" +
-
-                    (
-
-                        suggestions.length
-
-                            ? suggestions.map(
-                                (s, i) => `${i + 1}. ${s}`
-                            ).join("\n")
-
-                            : "Keep practising!"
-
-                    );
-
-            }
-
-            submitBtn.innerText = "Next Question";
-
-            nextQuestionTimer = setTimeout(() => {
-
-                currentQuestion++;
-
-                if (currentQuestion < selectedQuestions.length) {
-
-                    answer.value = "";
-                    answer.disabled = false;
-
-                    updateWordCount();
-
-                    if (feedback) feedback.innerText = "";
-
-                    submitBtn.disabled = false;
-                    submitBtn.innerText = "➤ Submit Answer";
-
-                    if (micBtn) micBtn.disabled = false;
-
-                    evaluationInProgress = false;
-
-                    if (followUpBtn) {
-
-                        followUpBtn.disabled =
-                            followUpAdded.has(currentQuestion);
-
-                    }
-
-                    displayQuestion();
-
-                } else {
-
-                    completeInterview();
-
-                }
-
-                nextQuestionTimer = null;
-
-            }, 3000);
-
-        } catch (error) {
-
-            console.error("Evaluation Error:", error);
-
-            if (feedback) {
-
-                feedback.innerText =
-                    "Unable to evaluate answer:\n" + error.message;
-
-            }
-
-            submitBtn.disabled = false;
-            submitBtn.innerText = "➤ Submit Answer";
-
-            if (micBtn) micBtn.disabled = false;
-            if (followUpBtn) followUpBtn.disabled = false;
-
-            evaluationInProgress = false;
-
-            startTimer();
-
-        }
-
+function updateScorePanel(raw) {
+    const result = {
+        relevance: toPercent(raw.relevance),
+        clarity: toPercent(raw.clarity),
+        completeness: toPercent(raw.completeness ?? raw.concept),
+        communication: toPercent(raw.communication),
+        overall: toPercent(raw.overall)
+    };
+
+    $("overallScore").textContent = result.overall + "%";
+
+    const fields = [
+        ["relevance", "relevanceValue"],
+        ["clarity", "clarityValue"],
+        ["completeness", "completeValue"],
+        ["communication", "communicationValue"]
+    ];
+
+    fields.forEach(([key, id]) => {
+        document.querySelector("." + (
+            key === "completeness" ? "complete" : key
+        )).style.width = result[key] + "%";
+
+        $(id).textContent = result[key] + "%";
     });
 
+    document.querySelector(".score-circle").style.background =
+        `conic-gradient(#35e7a1 ${result.overall * 3.6}deg, #183c68 0deg)`;
+
+    return result;
 }
 
+// ========================================
+// EVALUATE ANSWER
+// ========================================
 
-// 22. SAVE COMPLETED SESSION
+async function evaluateAnswer() {
+    if (!interviewActive || evaluating) return;
 
-function saveCompletedSession(overall) {
+    const userAnswer = answer.value.trim();
 
-    if (sessionSaved || scores.length === 0) return 0;
+    if (userAnswer.length < 5) {
+        feedback.textContent =
+            "Please enter a more detailed answer.";
+        return;
+    }
 
-    sessionSaved = true;
+    evaluating = true;
+    submitBtn.disabled = true;
+    feedback.textContent = "⏳ Evaluating your answer...";
 
-    const today = getTodayDate();
+    try {
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                question: selectedQuestions[currentQuestion],
+                answer: userAnswer,
+                category: category.value,
+                difficulty: difficulty.value
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("Backend error: " + response.status);
+        }
+
+        const data = await response.json();
+
+        if (!data.scores) {
+            throw new Error("Backend did not return scores.");
+        }
+
+        const result = updateScorePanel(data.scores);
+        scores.push(result);
+
+        feedback.textContent =
+            data.feedback || "Answer evaluated successfully.";
+
+        $("suggestionText").textContent =
+            data.suggestions || "Keep practising with clear examples.";
+
+        $("resultTitle").textContent = "Answer Evaluated!";
+        $("resultMessage").textContent =
+            "Your latest answer scores are displayed.";
+
+        evaluating = false;
+        submitBtn.disabled = false;
+
+        // Do not auto-advance: the user controls Next.
+        nextBtn.disabled = false;
+
+    } catch (error) {
+        console.error(error);
+
+        feedback.textContent =
+            "Evaluation failed. Check your internet connection or backend.";
+
+        evaluating = false;
+        submitBtn.disabled = false;
+    }
+}
+
+// ========================================
+// NEXT QUESTION
+// ========================================
+
+function nextQuestion() {
+    if (!interviewActive || evaluating) return;
+
+    if (scores.length <= currentQuestion) {
+        feedback.textContent =
+            "Please submit your answer before moving to the next question.";
+        return;
+    }
+
+    currentQuestion++;
+
+    if (currentQuestion >= selectedQuestions.length) {
+        completeInterview();
+    } else {
+        displayQuestion();
+    }
+}
+
+// ========================================
+// SAVE SESSION
+// ========================================
+
+function saveCompletedSession(score) {
+    const today = new Date().toLocaleDateString("en-CA");
 
     if (userProgress.lastPracticeDate !== today) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        const yesterdayString =
+            yesterday.toLocaleDateString("en-CA");
 
         userProgress.streak =
-            userProgress.lastPracticeDate === getYesterdayDate()
+            userProgress.lastPracticeDate === yesterdayString
                 ? userProgress.streak + 1
                 : 1;
 
         userProgress.lastPracticeDate = today;
-
     }
-
-    const earnedXP = 50 + Math.round(overall * 5);
-
-    userProgress.xp += earnedXP;
 
     userProgress.completed++;
 
-    userProgress.history.push({
+    const earnedXP = 50 + Math.round(score / 2);
+    userProgress.xp += earnedXP;
 
+    userProgress.history.unshift({
         category: category.value,
         difficulty: difficulty.value,
-        score: overall,
-        questions: scores.length,
-        date: today,
-        xp: earnedXP
-
+        score,
+        date: new Date().toLocaleString()
     });
 
-    userProgress.history =
-        userProgress.history.slice(-30);
+    userProgress.history = userProgress.history.slice(0, 30);
 
     saveProgress();
+    updateStats();
 
-    refreshProgressUI();
-
-    console.log("XP earned:", earnedXP);
-
-    console.log("Updated user progress:", userProgress);
-
-    return earnedXP;
-
+    $("dashboard").innerHTML =
+        `🎉 Session completed!<br>⭐ You earned ${earnedXP} XP!`;
 }
 
-
-// 23. COMPLETE INTERVIEW
+// ========================================
+// COMPLETE INTERVIEW
+// ========================================
 
 function completeInterview() {
+    interviewActive = false;
+    evaluating = false;
+    stopTimer();
 
+    if ("speechSynthesis" in window) {
+        speechSynthesis.cancel();
+    }
+
+    if (!scores.length) {
+        question.textContent = "Interview ended.";
+        feedback.textContent =
+            "No answers were evaluated in this session.";
+        return;
+    }
+
+    const average = key => Math.round(
+        scores.reduce((sum, item) => sum + item[key], 0) /
+        scores.length
+    );
+
+    const finalResult = {
+        relevance: average("relevance"),
+        clarity: average("clarity"),
+        completeness: average("completeness"),
+        communication: average("communication"),
+        overall: average("overall")
+    };
+
+    updateScorePanel(finalResult);
+
+    saveCompletedSession(finalResult.overall);
+
+    $("resultTitle").textContent = "Interview Completed!";
+    $("resultMessage").textContent =
+        "Great work! Keep improving your skills.";
+
+    question.textContent = "🎉 Interview Completed!";
+    answer.value = "";
+
+    updateProgress();
+
+    submitBtn.disabled = true;
+    nextBtn.disabled = true;
+}
+
+// ========================================
+// END INTERVIEW
+// ========================================
+
+function endInterview() {
     if (!interviewActive) return;
 
     interviewActive = false;
-    evaluationInProgress = false;
+    evaluating = false;
 
     stopTimer();
 
     if ("speechSynthesis" in window) {
-
-        window.speechSynthesis.cancel();
-
+        speechSynthesis.cancel();
     }
 
-    if (question) {
+    question.textContent = "Interview Ended";
+    feedback.textContent =
+        "Your session has ended. Press Try Again to restart.";
 
-        question.innerText =
-            "🎉 Congratulations! Interview Completed!";
-
-    }
-
-    if (answer) answer.style.display = "none";
-    if (wordCount) wordCount.style.display = "none";
-    if (micBtn) micBtn.style.display = "none";
-    if (submitBtn) submitBtn.style.display = "none";
-    if (followUpBtn) followUpBtn.style.display = "none";
-
-    if (sessionTimer) sessionTimer.innerText = "00:00";
-
-    if (progressBar) progressBar.style.width = "100%";
-
-    if (progressText) {
-        progressText.innerText = "Interview Completed!";
-    }
-
-    showPerformanceSummary();
-
+    submitBtn.disabled = true;
+    nextBtn.disabled = true;
 }
 
+// ========================================
+// WORD COUNTER
+// ========================================
 
-// 24. PERFORMANCE SUMMARY
+answer.addEventListener("input", () => {
+    $("wordCount").textContent =
+        answer.value.length + " / 500";
+});
 
-function showPerformanceSummary() {
-
-    if (!scores.length) {
-
-        if (dashboard) {
-
-            dashboard.innerText =
-                "No evaluated answers found. Please try again.";
-
-        }
-
-        return;
-
-    }
-
-    const relevance = calculateAverage("relevance");
-    const clarity = calculateAverage("clarity");
-    const completeness = calculateAverage("completeness");
-    const communication = calculateAverage("communication");
-    const overall = calculateAverage("overall");
-
-    // FINAL PANEL UPDATE
-
-    updateVisibleScorePanel();
-
-    const earnedXP = saveCompletedSession(overall);
-
-    const level = overall >= 8
-        ? "Excellent 🌟"
-        : overall >= 6
-            ? "Very Good 👍"
-            : "Keep Practising 💪";
-
-    const bars = [
-
-        ["Relevance", relevance],
-        ["Clarity", clarity],
-        ["Completeness", completeness],
-        ["Communication", communication]
-
-    ];
-
-    if (!dashboard) return;
-
-    dashboard.innerHTML = `
-
-        <div class="dashboard">
-
-            <h2>🎯 Performance Dashboard</h2>
-
-            <div class="overall-card">
-
-                <h3>Overall Performance</h3>
-
-                <div class="overall-score">${overall}/10</div>
-
-                <p>${level}</p>
-
-            </div>
-
-            <h3>Score Breakdown</h3>
-
-            ${bars.map(item => `
-
-                <div class="score-item">
-
-                    <div class="score-heading">
-
-                        <span>${item[0]}</span>
-
-                        <strong>${item[1]}/10</strong>
-
-                    </div>
-
-                    <div class="score-track">
-
-                        <div
-                            class="score-fill"
-                            style="width:${item[1] * 10}%"
-                        ></div>
-
-                    </div>
-
-                </div>
-
-            `).join("")}
-
-            <p>Total Questions: ${selectedQuestions.length}</p>
-
-            <p>Questions Attempted: ${scores.length}</p>
-
-            <p>XP Earned: +${earnedXP}</p>
-
-        </div>
-
-    `;
-
-    const restartButton = document.createElement("button");
-
-    restartButton.id = "restartBtn";
-    restartButton.innerText = "↻ Restart Interview";
-
-    dashboard.appendChild(restartButton);
-
-    restartButton.addEventListener("click", startInterview);
-
-    dashboard.scrollIntoView({
-        behavior: "smooth"
-    });
-
-}
-
-
-// 25. VOICE RECOGNITION
+// ========================================
+// SPEECH RECOGNITION
+// ========================================
 
 const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+    window.SpeechRecognition || window.webkitSpeechRecognition;
 
-if (SpeechRecognition && micBtn) {
-
+if (SpeechRecognition) {
     recognition = new SpeechRecognition();
-
     recognition.lang = "en-IN";
     recognition.continuous = false;
     recognition.interimResults = true;
 
-    micBtn.addEventListener("click", () => {
+    recognition.onstart = () => {
+        listening = true;
+        $("voiceStatus").textContent = "🎙️ Listening...";
+        micBtn.textContent = "Listening...";
+    };
 
-        if (!interviewActive || evaluationInProgress) return;
+    recognition.onresult = event => {
+        let transcript = "";
 
-        if (isListening) {
-
-            recognition.stop();
-            return;
-
+        for (let i = 0; i < event.results.length; i++) {
+            if (event.results[i].isFinal) {
+                transcript += event.results[i][0].transcript + " ";
+            }
         }
 
-        try {
+        if (transcript.trim()) {
+            answer.value =
+                (answer.value + " " + transcript).trim().slice(0, 500);
 
+            $("wordCount").textContent =
+                answer.value.length + " / 500";
+        }
+    };
+
+    recognition.onerror = () => {
+        $("voiceStatus").textContent =
+            "Voice recognition error. Try again.";
+    };
+
+    recognition.onend = () => {
+        listening = false;
+        micBtn.textContent = "🎙️ Speak";
+
+        if ($("voiceStatus").textContent === "🎙️ Listening...") {
+            $("voiceStatus").textContent = "Voice input finished.";
+        }
+    };
+
+} else {
+    micBtn.disabled = true;
+    $("voiceStatus").textContent =
+        "Speech recognition is not supported in this browser.";
+}
+
+function toggleMicrophone() {
+    if (!recognition) return;
+
+    try {
+        if (listening) {
+            recognition.stop();
+        } else {
             recognition.start();
+        }
+    } catch (error) {
+        $("voiceStatus").textContent =
+            "Please wait a moment and try again.";
+    }
+}
 
-            isListening = true;
+// ========================================
+// BUTTON EVENTS
+// ========================================
 
-            micBtn.innerText = "🎙️ Listening...";
+startBtn.addEventListener("click", startInterview);
+heroStartBtn.addEventListener("click", startInterview);
+endBtn.addEventListener("click", endInterview);
+submitBtn.addEventListener("click", evaluateAnswer);
+nextBtn.addEventListener("click", nextQuestion);
+micBtn.addEventListener("click", toggleMicrophone);
 
-            if (voiceStatus) {
-                voiceStatus.innerText = "Listening...";
-            }
+// ========================================
+// INITIALIZE
+// ========================================
 
-        } catch (error) {
+updateStats();
+updateTimer();
+updateProgress();
 
-            console.error("Voice error:", error);
+console.log("IntervAI 2.0 loaded successfully!");
+// FEATURE CARD CLICK EVENTS
+
+// ========================================
+// FEATURE CARD CLICK EVENTS - FIXED
+// ========================================
+
+const featureCards = document.querySelectorAll(".feature-card");
+
+featureCards.forEach((card, index) => {
+
+    card.style.cursor = "pointer";
+
+    card.addEventListener("click", () => {
+
+        switch (index) {
+
+            // 1. Multiple Categories
+            case 0:
+                $("category").scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+                $("category").focus();
+                break;
+
+            // 2. Real-time Evaluation
+            case 1:
+                document.querySelector(".result-panel")?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+                break;
+
+            // 3. Track Progress
+            case 2:
+                $("analytics")?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+                break;
+
+            // 4. Earn Achievements
+            case 3:
+                $("achievements")?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+                break;
 
         }
 
     });
 
-    recognition.onresult = event => {
+});
 
-        let transcript = "";
+console.log("Feature cards connected:", featureCards.length);
+// ========================================
+// ACHIEVEMENTS SECTION NAVIGATION
+// ========================================
 
-        for (
-            let i = event.resultIndex;
-            i < event.results.length;
-            i++
-        ) {
 
-            if (event.results[i].isFinal) {
+function updateAchievements() {
 
-                transcript +=
-                    event.results[i][0].transcript + " ";
+    const container = $("badgeCollection");
 
-            }
+    if (!container) {
+        console.error("badgeCollection element not found");
+        return;
+    }
 
+    const badges = [
+        {
+            icon: "🎯",
+            name: "First Interview",
+            target: 1,
+            current: userProgress.completed,
+            unlocked: userProgress.completed >= 1,
+            description: "Complete your first interview"
+        },
+        {
+            icon: "⭐",
+            name: "Getting Started",
+            target: 3,
+            current: userProgress.completed,
+            unlocked: userProgress.completed >= 3,
+            description: "Complete 3 interviews"
+        },
+        {
+            icon: "🏆",
+            name: "Interview Pro",
+            target: 5,
+            current: userProgress.completed,
+            unlocked: userProgress.completed >= 5,
+            description: "Complete 5 interviews"
+        },
+        {
+            icon: "⚡",
+            name: "XP Collector",
+            target: 200,
+            current: userProgress.xp,
+            unlocked: userProgress.xp >= 200,
+            description: "Earn 200 XP"
+        },
+        {
+            icon: "🔥",
+            name: "Consistency",
+            target: 3,
+            current: userProgress.streak,
+            unlocked: userProgress.streak >= 3,
+            description: "Practice for 3 consecutive days"
         }
+    ];
 
-        if (transcript.trim()) {
+    container.innerHTML = badges.map(badge => {
 
-            answer.value +=
-                (answer.value ? " " : "") + transcript.trim();
+        const progress = Math.min(
+            100,
+            Math.round((badge.current / badge.target) * 100)
+        );
 
-            updateWordCount();
+        return `
+            <div class="achievement-card"
+                 style="
+                    opacity: ${badge.unlocked ? "1" : "0.65"};
+                    cursor: default;
+                 ">
 
-        }
+                <div style="font-size:28px">
+                    ${badge.icon}
+                </div>
 
-    };
+                <strong>${badge.name}</strong>
 
-    recognition.onend = () => {
+                <p>
+                    ${badge.unlocked ? "✓ Unlocked" : "🔒 Locked"}
+                </p>
 
-        isListening = false;
+                <small>${badge.description}</small>
 
-        micBtn.innerText = "🎙️ Speak";
+                <div style="
+                    height:6px;
+                    background:#243958;
+                    border-radius:10px;
+                    margin-top:10px;
+                    overflow:hidden;
+                ">
+                    <div style="
+                        height:100%;
+                        width:${progress}%;
+                        background:#39e6a0;
+                        border-radius:10px;
+                    "></div>
+                </div>
 
-        if (voiceStatus) {
-            voiceStatus.innerText = "Voice input ready.";
-        }
+                <small>${badge.current} / ${badge.target}</small>
 
-    };
+            </div>
+        `;
 
-    recognition.onerror = event => {
-
-        isListening = false;
-
-        micBtn.innerText = "🎙️ Speak";
-
-        if (voiceStatus) {
-
-            voiceStatus.innerText =
-                "Voice error: " + event.error;
-
-        }
-
-    };
-
-} else if (micBtn) {
-
-    micBtn.disabled = true;
-    micBtn.innerText = "Voice not supported";
-
+    }).join("");
 }
-
-
-// 26. INITIAL SETUP
-
-refreshProgressUI();
-
-updateWordCount();
-
-if (sessionTimer) {
-    sessionTimer.innerText = "00:00";
-}
-
-console.log("IntervAI 2.0 loaded successfully!");
-console.log("Practice section:", interviewArea);
-console.log("Question element:", question);
-console.log("Start button:", startBtn);
